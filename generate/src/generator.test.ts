@@ -242,4 +242,19 @@ describe("generateAllEmotions", () => {
       expect(existsSync(resolve(testDir, `${emotion}.png`))).toBe(false);
     }
   });
+
+  it("fails before generating any images when the output directory cannot be created", async () => {
+    // A path *under an existing file* cannot be created as a directory
+    // (ENOTDIR), so mkdir must fail before any (paid) generateImage call runs.
+    await mkdir(testDir, { recursive: true });
+    const filePath = join(testDir, "not-a-dir");
+    await writeFile(filePath, Buffer.from("x"));
+    const badOutputDir = join(filePath, "sub");
+
+    await expect(
+      generateAllEmotions({ character: "cute cat", outputDir: badOutputDir }),
+    ).rejects.toThrow();
+
+    expect(vi.mocked(generateImage)).not.toHaveBeenCalled();
+  });
 });

@@ -65,9 +65,13 @@ export async function generateAllEmotions(
   const emotionsToGenerate = options.only ?? [...EMOTIONS];
   const totalSteps = emotionsToGenerate.length + (baseImage ? 0 : 1);
 
-  // Generation phase: collect every image in memory and write nothing yet.
-  // If any generation fails, the output directory is left untouched so a
-  // failed run can never leave a partial or old/new-mixed emotion set behind.
+  // Validate/create the output directory up front so an invalid destination
+  // fails before any (paid) image generation runs.
+  await mkdir(outputDir, { recursive: true });
+
+  // Generation phase: collect every image in memory and write no output image
+  // files yet. If any generation fails, no PNGs are written, so a failed run
+  // can never leave a partial or old/new-mixed emotion set behind.
   let baseDataUrl: string;
   let baseBuffer: Buffer | null = null;
   let stepOffset = 0;
@@ -106,11 +110,9 @@ export async function generateAllEmotions(
   }
 
   // Write phase: reached only after every generation succeeded.
-  await mkdir(outputDir, { recursive: true });
-
   const results = new Map<string, string>();
 
-  if (baseBuffer && keepBase) {
+  if (baseBuffer !== null && keepBase) {
     const basePath = resolve(outputDir, "base.png");
     await writeFile(basePath, baseBuffer);
     results.set("base", basePath);
